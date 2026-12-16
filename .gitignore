@@ -1,0 +1,15 @@
+*.exe
+*.dll
+*.log
+*.zip
+obj/
+Profile/
+*.dpapi
+*.pair
+*.sqlite3*
+*.key
+*.pem
+*.pfx
+收件箱/
+体验收件箱/
+__pycache__/

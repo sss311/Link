@@ -1,0 +1,4 @@
+interface:
+  display_name: "Link 执行端"
+  short_description: "在已授权的 Link Dev 设备上领取任务、提交成果并恢复监听"
+  default_prompt: "Use $link-worker 在本机接收已授权任务并按要求交付。"
