@@ -1,0 +1,7 @@
+2026-12-25T02:33:56.108849+00:00
+{"stage": "file_interrupted", "seconds": 0.927, "bytes": 4194304}
+{"stage": "dev_completed_while_file_offline", "seconds": 6.268}
+{"stage": "file_recovered_while_dev_busy", "seconds": 2.826, "bytes": 67108987, "queued": 1}
+{"stage": "file_completed_during_dev_write_lock", "seconds": 1.83}
+{"stage": "PASS_dev_queue_drained", "seconds": 9.38, "tasks": 3, "files": 2}
+exit_code=0
