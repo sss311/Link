@@ -4,6 +4,8 @@ Windows x64 局域网双向文件收发。普通版提供 GUI 和 CLI，外部�
 
 本版修复异常续传误签收、历史记录损坏阻塞收件、同名归档冲突、大列表序列化和重新配对备注问题。单文件仍限 512 MiB。1 GiB 实验仅在临时测试构建上运行。详见[验收记录](v05/验收记录.md)和[压测日志](v05/tests/evidence/2026-12-25/)。
 
+[Codex 接入设计草案](Dev05/CODEX.md) 说明现有 CLI 的能力、可选执行器和会话恢复方案。0.6.2 尚未内置自动调用 Codex 的功能。
+
 ## 从源码构建
 
 使用 PowerShell 7、.NET Framework 4.8 和 WebView2 Runtime。从 Microsoft.Web.WebView2 1.0.3405.78 的 NuGet 包取 lib/net462 下的 Microsoft.Web.WebView2.Core.dll、Microsoft.Web.WebView2.WinForms.dll 和 build/native/x64/WebView2Loader.dll 放到 v05。保留第三方许可及通知文件。
