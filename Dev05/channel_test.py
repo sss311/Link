@@ -80,6 +80,10 @@ def test(root, children):
         codes[side] = cli(side, 'init', role, ip)['code']
     ab = cli('A', 'pair', codes['B'], 'B')['device']
     ba = cli('B', 'pair', codes['A'], 'A')['device']
+    # No Dev index exists yet. Race first launch against status queries.
+    probes = [start('A', 'devices') for _ in range(8)]
+    for probe in probes:
+        check(read(probe)['devices'][0]['id'] == ab, 'first launch lost peer')
     check(dev('B', 'trust', ba)['trust'], 'test grant failed')
     start('B', 'run', '240')
     start('A', 'run', '240')

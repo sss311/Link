@@ -56,6 +56,13 @@ partial class Link{
         catch(InvalidDataException){return false;}
         catch(FormatException){return false;}
     }
+    static bool IsLegacy(Job j){
+#if LAB07
+        return j.session==null;
+#else
+        return true;
+#endif
+    }
     void Listen(){
         bool early=Has("--prearm");
         using(var gate=new Mutex(false,ListenLock)){
@@ -72,7 +79,7 @@ partial class Link{
                             // The handle dies with this process. A DB flag alone could survive a crash.
                             if(standby==null)standby=new EventWaitHandle(true,EventResetMode.ManualReset,ReadyName(active));
                         }else{
-                            var j=Jobs(db).FirstOrDefault(x=>x.role=="worker"&&x.state=="QUEUED"&&CanClaim(db,x.device));
+                            var j=Jobs(db).FirstOrDefault(x=>x.role=="worker"&&x.state=="QUEUED"&&IsLegacy(x)&&CanClaim(db,x.device));
                             if(j!=null){
                                 j.prearm=early;
                                 db.Put("active",j.id);Change(db,j,"CLAIMED");db.Commit();
@@ -102,6 +109,9 @@ partial class Link{
         Check(l.ReadLive()!=null,"启动失败，请前台运行 run 查看原因");Output(new{running=true});
     }
     object Command(Ledger db,string op){
+#if LAB07
+        if(op=="codex")return CodexCommand(db);
+#endif
         switch(op){
         case "devices":case "doctor":return DevicesReport(db);
         case "trust":case "revoke":{
@@ -109,6 +119,9 @@ partial class Link{
             if(op=="trust")db.Put("trust:"+device,Grant(device));
             else{
                 db.Drop("trust:"+device);
+#if LAB07
+                db.Drop("codex-grant:"+device);
+#endif
                 foreach(var j in Jobs(db).Where(x=>x.role=="worker"&&x.device==device&&!Done(x.state))){
                     foreach(var k in db.Keys("out:"+device+":").ToArray())if(Decode<Packet>(db.Get(k)).id==j.id)db.Drop(k);
                     if(db.Get("active")==j.id)db.Drop("active");
@@ -121,6 +134,10 @@ partial class Link{
             var previous=op=="reply"?JobFor(db,Arg(1)):null;
             Check(previous==null||previous.role=="client","只能跟进自己发起的任务");
             var dst=Resolve(previous==null?Arg(1):previous.device);
+#if LAB07
+            if(Has("--worker")||Has("--session")||(previous!=null&&!IsLegacy(previous)))
+                return RouteSubmission(db,dst.Device,previous);
+#endif
             var attachments=new List<string>();
             for(int i=2;i<args.Length;i+=2){
                 Check(new[]{"--id","--file","--text","--attach","--expect"}.Contains(args[i]),"无效选项 "+args[i]);
@@ -152,7 +169,7 @@ partial class Link{
             if(action=="status"){
                 var id=db.Get("active");var early=id!=null&&JobFor(db,id).prearm;
                 var worker=WorkerState(db);
-                return new{worker,activity=Activity(true,worker),queued=Jobs(db).Count(j=>j.role=="worker"&&j.state=="QUEUED"),active=id,prearm=early,standby=early&&Armed(id)};
+                return new{worker,activity=Activity(true,worker),queued=Jobs(db).Count(j=>j.role=="worker"&&j.state=="QUEUED"&&IsLegacy(j)),active=id,prearm=early,standby=early&&Armed(id)};
             }
             if(action=="current"||action=="resume"||action=="interrupt"){
                 var j=Active(db);Resolve(j.device);
@@ -175,6 +192,9 @@ partial class Link{
 #endif
         try{
             args=argv;string op=args.Length==0?"help":args[0];
+#if LAB07
+            Check(!new[]{"autostart","start","stop","detach"}.Contains(op),"Disabled in lab");
+#endif
             if(op=="help"||op=="--help"||op=="capabilities"){
                 Output(new{version="0.5.2-preview",commands=new[]{"autostart enable | disable | status","logs [--tail N]","start | stop | run [seconds] | history ID","devices | doctor | list | status [id]","trust|revoke DEVICE",
                 "submit DEVICE | reply ID  --text TEXT | --file PATH [--id 32hex] [--attach PATH]... [--expect NAME]",

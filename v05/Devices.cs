@@ -61,7 +61,13 @@ partial class Link {
             var folderLabel=File.Exists(labelFile)?File.ReadAllText(labelFile,Utf):label;
             Check(Regex.IsMatch(folderLabel,@"\A[\p{L}\p{N}_\- ]{1,22}\z"),"设备目录索引错误");
             Check(!Peers.Any(x=>String.Equals(x.Label,label,StringComparison.OrdinalIgnoreCase)),"设备备注重复，请换一个容易区分的名字");
-            if(!File.Exists(labelFile))WriteOnce(labelFile,Utf.GetBytes(label));
+            if(!File.Exists(labelFile)){
+                // A concurrent first launch can publish the same immutable index.
+                try{WriteOnce(labelFile,Utf.GetBytes(label));}
+                catch(IOException){
+                    if(!File.Exists(labelFile)||File.ReadAllText(labelFile,Utf)!=label)throw;
+                }
+            }
             p.Label=label;p.Inbox=Path.Combine(ArchiveRoot,folderLabel+"-"+p.Device.Substring(0,8));
             EnsureFolder(p.Inbox);
             if(save)WriteOnce(p.Claim,Utf.GetBytes(c.Code+"\n"+p.Label));

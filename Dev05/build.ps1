@@ -1,4 +1,4 @@
-﻿param([switch]$Test)
+﻿param([switch]$Test,[switch]$Lab07)
 $ErrorActionPreference='Stop'
 Push-Location $PSScriptRoot
 try {
@@ -13,6 +13,11 @@ try {
  }
  $argsList=@('/nologo','/platform:x64','/optimize+','/r:System.Security.dll','/r:System.Web.Extensions.dll','/r:System.Web.dll','/main:Link','obj\Identity.cs','obj\Devices.cs','obj\Store.cs','obj\Lan.cs','Startup.cs','/r:Microsoft.CSharp.dll','Ledger.cs','Jobs.cs','Sync.cs','Dev.cs')
  $c="$env:windir\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+ if($Lab07){
+   & $c /define:TEST,LAB07 /out:obj\lab07.exe @argsList lab07\Router.cs
+   if($LASTEXITCODE){throw 'lab compile failed'}
+   return
+ }
  & $c /out:link-dev.exe @argsList
  if($LASTEXITCODE){throw 'compile failed'}
  & $c /target:winexe /define:HOST /out:link-dev-host.exe @argsList

@@ -14,6 +14,9 @@ partial class Link {
     static string DevHome{get{return Path.Combine(Home(),"Dev");}}
     static Ledger Begin(){return new Ledger(DevHome);}
     public class Job {
+#if LAB07
+        public string session;
+#endif
         public string id,device,role,state,parent,expected,hash,message;
         public long created,updated;
         public bool cancel,prearm;
@@ -21,6 +24,9 @@ partial class Link {
     }
     public class Attachment {public string name,sha256,data;}
     public class Packet {
+#if LAB07
+        public string session;
+#endif
         public string key,kind,id,text,state,parent,expected;
         public Attachment[] files;
     }
@@ -80,6 +86,9 @@ partial class Link {
             var old=JobFor(db,p.id);Check(old.role=="client"&&old.hash==digest,"任务编号已用于不同内容");return old;
         }
         var j=new Job{id=p.id,device=device,role="client",state="PENDING",created=Now,hash=digest,parent=p.parent,expected=p.expected,files=p.files.Select(x=>x.name).ToArray()};
+#if LAB07
+        j.session=p.session;
+#endif
         Save(db,j);Out(db,device,p);return j;
     }
     static string Grant(string device){
@@ -96,6 +105,12 @@ partial class Link {
     }
     static void Receive(Ledger db,string device,Packet p){
         Id(p.key);Id(p.id);
+#if LAB07
+        if(p.kind=="codex07"){
+            AcceptCodex(db,device,p);
+            return;
+        }
+#endif
         if(p.kind=="submit"){
             if(!Trusted(db,device)){
                 Out(db,device,new Packet{kind="state",id=p.id,state="REJECTED"});return;
