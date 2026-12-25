@@ -18,7 +18,8 @@ foreach($pair in @(@($app,'Link-Windows'),@($dev,'Link-Dev'))){
         (Get-FileHash $_.FullName).Hash+'  '+$_.FullName.Substring($base.Length+1)
     }
     Set-Content "$base/SHA256.txt" $manifest -Encoding utf8
-    $out="../$($pair[1])-0.5-preview.zip"
+    $version=if($pair[1] -eq 'Link-Dev'){'0.5.2'}else{'0.5.1'}
+    $out="../$($pair[1])-$version-preview.zip"
     Compress-Archive "$base/*" $out -Force
     $check="$base-verify"
     Expand-Archive $out $check

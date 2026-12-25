@@ -9,18 +9,18 @@ partial class Link{
         if(remote&&(live==null||!live.seen.TryGetValue(p.Device,out t)))return false;
         return DateTime.UtcNow.Ticks-t<TimeSpan.TicksPerSecond*12;
     }
-    public object Snapshot(bool remote=false){
+    public object Snapshot(bool remote=false,Row[] rows=null){
         var live=remote?ReadLive():null;
-        return new{demo=Demo,machine=Environment.MachineName,code=Me==null?"":Me.Code,version="0.5-preview",network=remote?(live==null?"未运行或心跳过期":live.network):Network,
+        return new{demo=Demo,machine=Environment.MachineName,code=Me==null?"":Me.Code,version="0.5.1-preview",network=remote?(live==null?"未运行或心跳过期":live.network):Network,
             ips=Addresses(),server=Me!=null&&Me.Server,
             peers=Devices.Select(p=>new{id=p.Device,label=p.Label,connection=p.Me.Server?"listen":"dial",folder=p.Inbox,online=Online(p,live,remote),addr=p.Peer.Host??p.Peer.IP.ToString()}).ToArray(),
-            inbox=All("inbox").ToArray(),outbox=All("pending").Concat(All("sent")).ToArray()};
+            inbox=rows??All("inbox").ToArray(),outbox=All("pending").Concat(All("sent")).ToArray()};
     }
     public static void Main(string[] args){
         Console.OutputEncoding=new UTF8Encoding(false);
         try{
             var a=args.Where(s=>s!="--json").ToArray();
-            if(a.Length==0||a[0]=="help"){Console.WriteLine("init listen|dial IP [dynamic] / pair CODE [LABEL] [LOCAL-IP] / devices / send DEVICE-ID FILE [--id UUID] / subscribe --consumer NAME --from DEVICE-ID --start all|now [--pattern GLOB] / wait|claim --consumer NAME [--timeout N] [claim --ttl N] / ack|renew|retry --consumer NAME --lease TOKEN [renew --ttl N | retry --delay N] / receipt DEVICE-ID FILE-ID [seconds] / inbox [--unread] / wait [seconds] / read|unread DEVICE-ID ID / unpair DEVICE-ID / status / doctor / run [seconds]");return;}
+            if(a.Length==0||a[0]=="help"){Console.WriteLine("init listen|dial IP [dynamic] / pair CODE [LABEL] [LOCAL-IP] / devices / send DEVICE-ID FILE [--id UUID] / subscribe --consumer NAME --from DEVICE-ID --start all|now [--pattern GLOB] / wait|claim --consumer NAME [--timeout N] [claim --ttl N] / ack|renew|retry --consumer NAME --lease TOKEN [renew --ttl N | retry --delay N] / receipt DEVICE-ID FILE-ID [seconds] / inbox [--unread] [--offset N] [--limit N] / wait [seconds] / read|unread DEVICE-ID ID / unpair DEVICE-ID / status / doctor / run [seconds]");return;}
             #if TEST
             Testing=true;
 #endif
@@ -65,7 +65,12 @@ partial class Link{
                 var p=a.Length==2?l.Devices.Single():l.Find(a[1]);
                 var queued=p.Queue(a.Length==2?a[1]:a[2],a.Length==5?a[4]:null);
                 result=new{device=p.Device,status=Directory.Exists(p.Folder("sent",queued.id))?"sent":"queued",file=queued};break;
-            case "inbox":result=l.All("inbox").Where(r=>!a.Contains("--unread")||r.status=="unread").ToArray();break;
+            case "inbox":{
+                var options=Options(a.Where(x=>x!="--unread").ToArray(),"--offset --limit");
+                int offset=Number(options,"--offset",0,0,int.MaxValue);
+                int count=Number(options,"--limit",int.MaxValue,1,10000);
+                result=l.All("inbox").Where(r=>!a.Contains("--unread")||r.status=="unread").Skip(offset).Take(count).ToArray();break;
+            }
             case "read":case "unread":l.Find(a[1]).Mark(a[2],a[0]=="read");result=new{ok=true};break;
             case "wait":
                 if(a.Contains("--consumer")){result=l.Consume(a);break;}

@@ -66,6 +66,7 @@ partial class Link {
     }
     object Confirm(){
         bool done=received==incoming.size;
+        if(done)Check(Directory.Exists(Folder("inbox",incoming.id)),"收件尚未完成，无法签收");
         var receipt=new Receipt{session=session,offset=received,sha256=done?incoming.sha256:null};
         if(done)incoming=null;
         return receipt;
@@ -127,6 +128,7 @@ partial class Link {
             n=Append(i,n,Call("download"+query+"&offset="+n,null));
             Progress("pull",n);
         }
+        Check(n==i.size&&Directory.Exists(Folder("inbox",i.id)),"收件尚未完成，无法签收");
         Call("link-ack"+query+"&sha256="+i.sha256,new{});
     }
     void Serve(System.Net.Security.SslStream tls){

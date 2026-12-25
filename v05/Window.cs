@@ -120,10 +120,10 @@ class Window:Form {
     void Toast(string msg){view.CoreWebView2.PostWebMessageAsJson(Link.Json(new{message=msg}));}
     void RefreshData(){
         if(!ready)return;
-        string snap=Link.Json(link.Snapshot());
+        var rows=link.All("inbox").ToArray();
+        string snap=Link.Json(link.Snapshot(false,rows));
         if(last==snap)return;
         last=snap;
-        var rows=link.All("inbox").ToList();
         if(known!=null&&tray.Visible){
             var added=rows.Where(r=>!known.Contains(r.device+r.id)).ToList();
             if(added.Count>0)tray.ShowBalloonTip(5500,"Link · "+added[0].source,added[0].name+(added.Count>1?" 等 "+added.Count+" 份":""),ToolTipIcon.Info);

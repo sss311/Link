@@ -1,0 +1,8 @@
+stock limit, bidirectional batch
+PASS 1 GiB rejected before queueing {'code': 'VALIDATION', 'error': '请选择本地非空文件，最大 512 MiB'}
+queued [60, 12] bytes 139200708 seconds 3.87
+progress [18, 6] 15.08
+progress [36, 12] 30.16
+progress [57, 12] 45.24
+all receipts after 47.46 seconds
+PASS IDs, actual sizes, SHA256, distinct paths, empty queues

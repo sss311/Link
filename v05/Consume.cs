@@ -78,9 +78,8 @@ partial class Link {
                     var prior=db.Get(prefix+id);
                     var t=prior==null?new Ticket():Parse<Ticket>(prior);
                     if(t.phase=="acked"||t.phase=="skip"||t.until>Seconds())continue;
-                    var item=Meta(dir);
+                    var item=p.HistoryItem(dir,"inbox");if(item==null)continue;
                     if(Held(item)||item.saved==null||!glob.IsMatch(item.name))continue;
-                    Valid(item);Check(Guid.Parse(item.id).ToString("D")==id,"文件索引不一致");
                     var path=p.Payload(dir,item);
                     EnsureFolder(p.Inbox);
                     if(!File.Exists(path)||(File.GetAttributes(path)&FileAttributes.ReparsePoint)!=0)continue;

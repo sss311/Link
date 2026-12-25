@@ -1,0 +1,8 @@
+1 GiB experimental build
+queued [1, 0] bytes 1073741824 seconds 25.61
+progress [0, 0] 15.08
+progress [0, 0] 30.15
+progress [0, 0] 45.21
+progress [0, 0] 60.28
+all receipts after 68.32 seconds
+PASS IDs, actual sizes, SHA256, distinct paths, empty queues

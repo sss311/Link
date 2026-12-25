@@ -57,11 +57,12 @@ partial class Link {
             p.Claim=p.Box+".pair";
             foreach(var b in new[]{"inbox","pending","sent","partial"})Directory.CreateDirectory(Path.Combine(p.Box,b));
             var labelFile=Path.Combine(p.Box,"label.txt");
-            if(File.Exists(labelFile))label=File.ReadAllText(labelFile,Utf);
-            Check(Regex.IsMatch(label,@"\A[\p{L}\p{N}_\- ]{1,22}\z"),"设备目录索引错误");
+            // Keep archive paths stable when a paired device changes its display label.
+            var folderLabel=File.Exists(labelFile)?File.ReadAllText(labelFile,Utf):label;
+            Check(Regex.IsMatch(folderLabel,@"\A[\p{L}\p{N}_\- ]{1,22}\z"),"设备目录索引错误");
             Check(!Peers.Any(x=>String.Equals(x.Label,label,StringComparison.OrdinalIgnoreCase)),"设备备注重复，请换一个容易区分的名字");
             if(!File.Exists(labelFile))WriteOnce(labelFile,Utf.GetBytes(label));
-            p.Label=label;p.Inbox=Path.Combine(ArchiveRoot,label+"-"+p.Device.Substring(0,8));
+            p.Label=label;p.Inbox=Path.Combine(ArchiveRoot,folderLabel+"-"+p.Device.Substring(0,8));
             EnsureFolder(p.Inbox);
             if(save)WriteOnce(p.Claim,Utf.GetBytes(c.Code+"\n"+p.Label));
             Peers.Add(p);return p;

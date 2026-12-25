@@ -1,0 +1,20 @@
+--- a/v05/Store.cs
++++ b/v05/Store.cs
+@@ -97,6 +97,7 @@
+         Match(Meta(d),i);
+         var file=new FileInfo(Part(i));
+         if(!file.Exists)return 0;
++        if(file.Length>i.size){File.Delete(file.FullName);return 0;}
+         if(file.Length==i.size)return Publish(i);
+         int n=(int)(file.Length/Block)*Block;
+         if(file.Length!=n)using(var f=File.Open(file.FullName,FileMode.Open,FileAccess.Write)){f.SetLength(n);}
+--- a/v05/Transport.cs
++++ b/v05/Transport.cs
+@@ -127,6 +127,7 @@
+             n=Append(i,n,Call("download"+query+"&offset="+n,null));
+             Progress("pull",n);
+         }
++        Check(n==i.size&&Directory.Exists(Folder("inbox",i.id)),"incomplete delivery");
+         Call("link-ack"+query+"&sha256="+i.sha256,new{});
+     }
+     void Serve(System.Net.Security.SslStream tls){

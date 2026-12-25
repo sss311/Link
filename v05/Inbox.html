@@ -16,7 +16,17 @@ const send=(action,data={})=>window.chrome.webview.postMessage({action,...data})
 const btn=(s,a,c='')=>'<button class="'+c+'" onclick="'+a+'">'+s+'</button>'
 const pages=['收件箱','传输记录','配对设备'], tabs=['全部','未读','已读','隔离']
 function note(m){clearTimeout(timer);$('toast').textContent=m;timer=setTimeout(()=>$('toast').textContent='',4500)}
-function go(p,i=-1){page=p;source=i<0?'':state.peers[i].id;query='';tab=0;current='';render()}
+let sheet=0
+function paginate(rows){
+ const count=Math.max(1,Math.ceil(rows.length/100))
+ sheet=Math.max(0,Math.min(sheet,count-1))
+ const change=page===0?'list()':'render()'
+ const nav=count===1?'':'<div style="padding:10px 0;text-align:center">'+
+   (sheet?btn('上一页','sheet--;'+change):'')+' 第 '+(sheet+1)+' / '+count+' 页 '+
+   (sheet+1<count?btn('下一页','sheet++;'+change):'')+'</div>'
+ return {nav,items:rows.slice(sheet*100,sheet*100+100)}
+}
+function go(p,i=-1){sheet=0;page=p;source=i<0?'':state.peers[i].id;query='';tab=0;current='';render()}
 const key=f=>f.device+'/'+f.id, unread=f=>f.status==='unread',dot=p=>'<i class="dot '+(p.online?'':'off')+'"></i>'
 const badge=n=>n?'<span class="count">'+n+'</span>':''
 const type=f=>{let k=f.name.split('.').pop().slice(0,3).toUpperCase();return '<span class="type '+esc(k)+'">'+esc(k)+'</span>'}
@@ -27,10 +37,11 @@ function render(){
  if(!state.peers.some(p=>p.id===source))source=''
  $('app').innerHTML='<aside><b class="brand"><span class="logo">'+icon('link')+'</span> Link '+(state.demo?'<span class="demo">体验</span>':'')+'</b>'+btn(icon('send')+'发送文件','compose()','primary send')+pages.map((p,i)=>btn(icon(['inbox','transfer','pc'][i])+p+(i?'':badge(n)),'go('+i+')','nav '+(page===i&&!source?'active':''))).join('')+'<div class="caption">按来源查看</div>'+state.peers.map((p,i)=>btn(dot(p)+'<span title="'+p.id+'">'+esc(p.label)+'</span>'+badge(state.inbox.filter(f=>unread(f)&&f.device===p.id).length),'go(0,'+i+')','nav peer '+(p.id===source?'active':''))).join('')+'<div class="bottom"><small>'+esc(state.network)+'</small><div class="machine">'+icon('pc')+'<div><b>'+esc(state.machine)+'</b><small>本机'+(state.demo?' · 离线样本':'')+'</small></div></div></div></aside><main><header><div><h1>'+pages[page]+'</h1><small>'+[n+' 份未读 · '+state.peers.length+' 台来源设备','收发历史 · 按时间排列','每台来源电脑都有独立的收件文件夹'][page]+'</small></div>'+btn(icon('folder')+'收件文件夹','folder()')+'</header><div id="content"></div></main>'
  if(page===0){
- $('content').innerHTML='<div class="layout"><article><div class="tabs" id="tabs"></div><div class="filter"><div class="search">'+icon('search')+'<input id="q" placeholder="搜索文件名" oninput="query=this.value;list()"></div><select id="src" style="max-width:45%" onchange="source=this.value<0?\'\':peer(+this.value).id;render()"><option value="-1">全部来源</option>'+options()+'</select></div><div id="rows"></div></article><section class="detail" id="detail"></section></div>'
+ $('content').innerHTML='<div class="layout"><article><div class="tabs" id="tabs"></div><div class="filter"><div class="search">'+icon('search')+'<input id="q" placeholder="搜索文件名" oninput="sheet=0;query=this.value;list()"></div><select id="src" style="max-width:45%" onchange="sheet=0;source=this.value<0?\'\':peer(+this.value).id;render()"><option value="-1">全部来源</option>'+options()+'</select></div><div id="rows"></div></article><section class="detail" id="detail"></section></div>'
  $('q').value=query;list()
  }else if(page===1){
- $('content').innerHTML='<article>'+state.outbox.concat(state.inbox).sort((a,b)=>b.created.localeCompare(a.created)).map(f=>'<div class="card">'+type(f)+'<div class="grow"><b>'+esc(f.name)+'</b><br><small>'+esc(f.source)+' · '+esc(f.created)+'</small></div>'+({pending:'待发送',sent:'对方已签收',held:'已隔离'}[f.status]||'已收到')+'</div>').join('')+'</article>'
+ const history=paginate(state.outbox.concat(state.inbox).sort((a,b)=>b.created.localeCompare(a.created)))
+ $('content').innerHTML='<article>'+history.nav+history.items.map(f=>'<div class="card">'+type(f)+'<div class="grow"><b>'+esc(f.name)+'</b><br><small>'+esc(f.source)+' · '+esc(f.created)+'</small></div>'+({pending:'待发送',sent:'对方已签收',held:'已隔离'}[f.status]||'已收到')+'</div>').join('')+'</article>'
  }else devices()
 }
 function folder(){send('folder',{device:source})}
@@ -40,10 +51,10 @@ function openDoc(i){pick(i);action('open',i)}
 function list(){
  const files=state.inbox.filter(f=>(!source||f.device===source)&&f.name.toLowerCase().includes(query.toLowerCase()))
  const groups=[files.filter(f=>f.status!=='held'),files.filter(unread),files.filter(f=>f.status==='read'),files.filter(f=>f.status==='held')]
- $('tabs').innerHTML=tabs.map((t,i)=>btn(t+'<em>'+groups[i].length+'</em>','tab='+i+';list()',i===tab?'on':'')).join('')
- const show=groups[tab],f=show.find(r=>key(r)===current)||show[0]
+ $('tabs').innerHTML=tabs.map((t,i)=>btn(t+'<em>'+groups[i].length+'</em>','sheet=0;tab='+i+';list()',i===tab?'on':'')).join('')
+ const {items:show,nav}=paginate(groups[tab]),f=show.find(r=>key(r)===current)||show[0]
  current=f?key(f):''
- $('rows').innerHTML='<div class="row head"><span>文件名</span><span>来源设备</span><span>收到时间</span><span>状态</span></div>'+ (show.map(r=>{
+ $('rows').innerHTML=nav+'<div class="row head"><span>文件名</span><span>来源设备</span><span>收到时间</span><span>状态</span></div>'+ (show.map(r=>{
  const i=state.inbox.indexOf(r),held=r.status==='held'
  return '<div onclick="pick('+i+')" class="row '+(r===f?'selected':'')+'"><span class="file">'+type(r)+'<span class="filename" title="'+esc(r.name)+'">'+(held?esc(r.name):btn(esc(r.name),'event.stopPropagation();openDoc('+i+')',unread(r)?'Unread':''))+'<small>'+fmt(r.size)+'</small></span></span><span title="'+esc(r.source)+'">'+esc(r.source)+'</span><span title="'+esc(r.created)+'">'+esc(r.created.slice(5,10))+'<small style="display:block">'+esc(r.created.slice(11,16))+'</small></span><span class="badge '+(unread(r)?'s0':held?'':'s1')+'">'+(unread(r)?'● 未读':held?'隔离':'已读')+'</span></div>'
  }).join('')||'<div class="empty">'+(state.peers.length?'没有符合条件的文件':btn('开始配对','go(2)','primary'))+'</div>')

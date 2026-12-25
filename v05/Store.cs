@@ -10,7 +10,7 @@ partial class Link {
         public string id,name,sha256,created,saved;
         public int size;
     }
-    public static string Json(object x){return new JavaScriptSerializer{RecursionLimit=10}.Serialize(x);}
+    public static string Json(object x){return new JavaScriptSerializer{RecursionLimit=10,MaxJsonLength=int.MaxValue}.Serialize(x);}
     public static T Parse<T>(string x){return new JavaScriptSerializer{RecursionLimit=10}.Deserialize<T>(x);}
     public static string Token(){return Guid.NewGuid().ToString("N");}
     public static void Valid(Item i){
@@ -97,6 +97,8 @@ partial class Link {
         Match(Meta(d),i);
         var file=new FileInfo(Part(i));
         if(!file.Exists)return 0;
+        // An oversized cache cannot establish a valid block boundary or a receipt.
+        if(file.Length>i.size){File.Delete(file.FullName);return 0;}
         if(file.Length==i.size)return Publish(i);
         int n=(int)(file.Length/Block)*Block;
         if(file.Length!=n)using(var f=File.Open(file.FullName,FileMode.Open,FileAccess.Write)){f.SetLength(n);}
@@ -112,6 +114,45 @@ partial class Link {
         int n=offset+bytes.Length;
         return n==i.size?Publish(i):n;
     }
+    // Only history enumeration may skip broken metadata. Never bypass validation
+    // of the actual ID being resumed, signed for, opened or sent.
+    Item HistoryItem(string dir,string bucket){
+        try{
+            var item=Meta(dir);
+            Valid(item);
+            Check(item.sha256!=null&&item.created!=null&&Guid.Parse(item.id).ToString("D")==Path.GetFileName(dir),"文件索引不一致");
+            Check((item.saved!=null)==(bucket=="inbox"&&!Held(item)),"归档路径异常");
+            Payload(dir,item);
+            return item;
+        }catch(Exception e){
+            if(!(e is IOException||e is InvalidDataException||e is ArgumentException||
+                                 e is InvalidOperationException||e is FormatException||e is UnauthorizedAccessException))throw;
+            Log("跳过异常记录 "+bucket+"/"+Path.GetFileName(dir)+" "+e.Message);
+            return null;
+        }
+    }
+    string FreeName(Item item){
+        var taken=new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach(var dir in Dirs("inbox").Concat(Dirs("partial"))){
+            if(String.Equals(dir,Stage(item),StringComparison.OrdinalIgnoreCase))continue;
+            var marker=Path.Combine(dir,"publish.txt");
+            if(File.Exists(marker)){
+                try{taken.Add(File.ReadAllText(marker,Utf));continue;}
+                catch(ArgumentException){}
+            }
+            if(Path.GetFileName(Path.GetDirectoryName(dir))=="inbox"){
+                var old=HistoryItem(dir,"inbox");
+                if(old!=null)taken.Add(old.saved);
+            }
+        }
+        string name=item.name;
+        for(int n=1;;n++){
+            var path=Path.Combine(Inbox,name);
+            if(!taken.Contains(name)&&!File.Exists(path)&&!Directory.Exists(path))return name;
+            name=Path.GetFileNameWithoutExtension(item.name)+" ("+item.id.Substring(0,10)+
+                (n==1?"":"-"+n)+")"+Path.GetExtension(item.name);
+        }
+    }
     int Publish(Item i){
         var d=Stage(i);var src=Part(i);
         if(HashFile(src)!=i.sha256){File.Delete(src);throw new InvalidDataException("摘要不符，重新接收");}
@@ -119,22 +160,27 @@ partial class Link {
         if(!Held(i)){
             EnsureFolder(Inbox);
             var marker=Path.Combine(d,"publish.txt");
-            if(!File.Exists(marker)){
-                var name=i.name;
-                if(File.Exists(Path.Combine(Inbox,name))||Directory.Exists(Path.Combine(Inbox,name))||Dirs("inbox").Any(r=>String.Equals(Meta(r).saved,name,StringComparison.OrdinalIgnoreCase)))
-                    name=Path.GetFileNameWithoutExtension(name)+" ("+i.id.Substring(0,10)+")"+Path.GetExtension(name);
-                WriteOnce(marker,Utf.GetBytes(name));
-            }
-            meta.saved=File.ReadAllText(marker,Utf);
-            string dst=Payload(d,meta);
-            if(!File.Exists(dst)){
+            // Reuse a persisted publication only on recovery, never just because
+            // an independently owned file has the same digest.
+            while(true){
+                bool recovering=File.Exists(marker);
+                if(!recovering)WriteOnce(marker,Utf.GetBytes(FreeName(i)));
+                meta.saved=File.ReadAllText(marker,Utf);
+                string dst=Payload(d,meta);
+                if(recovering&&File.Exists(dst)&&(File.GetAttributes(dst)&FileAttributes.ReparsePoint)==0&&HashFile(dst)==i.sha256)break;
+                if(File.Exists(dst)||Directory.Exists(dst)){File.Delete(marker);continue;}
                 string tmp=Path.Combine(Inbox,"."+Token()+".part");
                 try{
                     File.Copy(src,tmp);
-                    File.Move(tmp,dst);
+                    try{File.Move(tmp,dst);}
+                    catch(IOException){
+                        if(!File.Exists(dst)&&!Directory.Exists(dst))throw;
+                        File.Delete(marker);continue;
+                    }
                 }finally{if(File.Exists(tmp))File.Delete(tmp);}
+                Check((File.GetAttributes(dst)&FileAttributes.ReparsePoint)==0&&HashFile(dst)==i.sha256,"归档文件有冲突");
+                break;
             }
-            Check((File.GetAttributes(dst)&FileAttributes.ReparsePoint)==0&&HashFile(dst)==i.sha256,"归档文件有冲突");
             var update=Path.Combine(d,Token()+".tmp");
             WriteOnce(update,Utf.GetBytes(Json(meta)));
             File.Replace(update,Path.Combine(d,"record.json"),null);
@@ -156,7 +202,8 @@ partial class Link {
         var rows=new List<Row>();
         foreach(var dir in Dirs(bucket)){
             try{
-                var i=Meta(dir);bool held=Held(i);
+                var i=HistoryItem(dir,bucket);if(i==null)continue;
+                bool held=Held(i);
                 string state=bucket!="inbox"?bucket:held?"held":File.Exists(Path.Combine(dir,"read"))?"read":"unread";
                 rows.Add(new Row{device=Device,source=Label,id=i.id,name=i.name,sha256=i.sha256,created=i.created,size=i.size,status=state,path=held||bucket=="sent"?null:Payload(dir,i)});
             }catch(DirectoryNotFoundException){}catch(FileNotFoundException){}

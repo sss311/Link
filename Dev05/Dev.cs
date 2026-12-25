@@ -26,7 +26,7 @@ partial class Link{
     object DevicesReport(Ledger db){
         var live=ReadLive();
         var queued=Jobs(db).Where(j=>j.role=="client"&&j.state=="QUEUED").ToLookup(j=>j.device);
-        return new{version="0.5.1-preview",port=Port,background=live!=null,network=live==null?"OFFLINE":live.network,
+        return new{version="0.5.2-preview",port=Port,background=live!=null,network=live==null?"OFFLINE":live.network,
             worker=WorkerState(db),queue=db.Keys("out:").Count(),devices=Devices.Select(p=>{
                 long seen=0;bool online=live!=null&&live.seen.TryGetValue(p.Device,out seen)&&DateTime.UtcNow.Ticks-seen<TimeSpan.TicksPerSecond*12;
                 var worker=online?db.Get("peer:"+p.Device):null;
@@ -176,7 +176,7 @@ partial class Link{
         try{
             args=argv;string op=args.Length==0?"help":args[0];
             if(op=="help"||op=="--help"||op=="capabilities"){
-                Output(new{version="0.5.1-preview",commands=new[]{"autostart enable | disable | status","logs [--tail N]","start | stop | run [seconds] | history ID","devices | doctor | list | status [id]","trust|revoke DEVICE",
+                Output(new{version="0.5.2-preview",commands=new[]{"autostart enable | disable | status","logs [--tail N]","start | stop | run [seconds] | history ID","devices | doctor | list | status [id]","trust|revoke DEVICE",
                 "submit DEVICE | reply ID  --text TEXT | --file PATH [--id 32hex] [--attach PATH]... [--expect NAME]",
                 "wait ID [seconds] | collect ID | cancel ID","worker listen [--prearm] | worker current | worker status","worker interrupt|resume ID",
                 "worker finish ID [--once] | worker fail ID --reason TEXT [--once]"},guide="Dev/AGENTS.md",maxBytes=Limit,port=Port});return 0;

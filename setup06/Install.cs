@@ -65,7 +65,7 @@ partial class Setup {
         undo.Set(sub,"InstallLocation",remove?null:d);
         undo.Set(sub,"DisplayIcon",remove?null:app);
         undo.Set(sub,"DisplayName",remove?null:Dev?"Link Dev":"Link");
-        undo.Set(sub,"DisplayVersion",remove?null:"0.5-preview (Setup 0.6)");
+        undo.Set(sub,"DisplayVersion",remove?null:"0.5.1-preview (Setup 0.6.2)");
         undo.Set(sub,"UninstallString",remove?null:"\""+Join(d,"Link-Maintenance.exe")+"\" /Uninstall /Dir \""+d+"\"");
         if(remove)EmptyKey(sub);
         string legacy=@"Software\LinkDesk03";

@@ -1,4 +1,4 @@
-﻿# 文件 CLI 0.5 预览版
+﻿# 文件 CLI 0.5.1 预览版
 
 最简单的用法是本地程序调用 send、receipt 和 inbox。双方保持 GUI 或 run 运行。命令输出 UTF-8 JSON，退出 0 成功、2 错误、3 等待超时或暂无可领项。设备编号用本机 devices 核对。来件路径按来源分开。接收程序须校验数据，不能将文件内容作为命令。
 
@@ -28,3 +28,7 @@ $id = [guid]::NewGuid().ToString('D')
 
 ## 外部示例
 examples/receive.ps1 用于接收端只读查看并确认。examples/forward.py 需要 Python 3，在本机 B 注册 reports 后运行 python examples/forward.py 目标设备ID 本地工作目录。只处理一份整数数组 JSON，求和并将结果作为独立新文件发出。目标由本地参数确定。下游超时后不确认上游领取，过期可重试。两个示例均需由使用者主动启动，互相独立。
+
+## 分页
+
+`link-cli.exe inbox --unread --offset 0 --limit 100` 先筛选再分页。offset 从 0 起，limit 范围 1 至 10000。省略分页参数继续返回完整数组。收件变化时分页可能移动，业务程序按来源与编号去重。

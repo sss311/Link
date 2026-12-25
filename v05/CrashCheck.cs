@@ -1,4 +1,4 @@
-﻿// Isolated regression for Link 0.3. Loads the unmodified CLI assembly in two
+﻿// Isolated regression for Link 0.5. Loads the unmodified CLI assembly in two
 // worker processes. No production profile, external LAN or production PID.
 using System;
 using System.Reflection;
@@ -36,7 +36,7 @@ class CrashCheck {
             }));
         }
         var thread=new Thread(()=>Call(node,"Run")){IsBackground=true};thread.Start();
-        Wait(()=>((string)Get(node,"Network")).StartsWith(side=="listen"?"正在接收":"已连接")||File.Exists(prefix+".hit"),"worker startup");
+        Wait(()=>((string)Get(node,"Network")).StartsWith(side=="listen"?"正在接收":"在线 ")||File.Exists(prefix+".hit"),"worker startup");
         File.WriteAllText(prefix+".up","ready");
         while(!File.Exists(prefix+".exit"))Thread.Sleep(30);
         core.GetField("Stop").SetValue(node,true);
@@ -75,7 +75,7 @@ class CrashCheck {
             var src=Path.Combine(root,"single.csv");
             byte[] bytes=new byte[Size];new Random(3156).NextBytes(bytes);
             File.WriteAllBytes(src,bytes);string hash=Sha(src);
-            var item=Call(sender,"Queue",src);var id=(string)Get(item,"id");
+            var item=Call(sender,"Queue",src,null);var id=(string)Get(item,"id");
             File.Delete(src);
             var sb=(string)Get(sender,"Box");var rb=(string)Get(receiver,"Box");
             string pending=Path.Combine(sb,"pending",id),sent=Path.Combine(sb,"sent",id);

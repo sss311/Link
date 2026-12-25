@@ -1,4 +1,4 @@
-# Link Setup 0.6.1
+# Link Setup 0.6.2
 
 ## 人工安装
 
@@ -12,19 +12,19 @@
 
 ~~~powershell
 # 只读检测，/Scan 可额外查找一个父目录及其名称含 Link 的直接子目录
-& .\Link-Setup-0.6.1-preview.exe /Detect /Json /Scan "D:\Software" | ConvertFrom-Json
+& .\Link-Setup-0.6.2-preview.exe /Detect /Json /Scan "D:\Software" | ConvertFrom-Json
 
 # 精确指定某个便携目录核查
-& .\Link-Dev-Setup-0.6.1-preview.exe /Detect /Dir "D:\Tools\LinkDesk" | ConvertFrom-Json
+& .\Link-Dev-Setup-0.6.2-preview.exe /Detect /Dir "D:\Tools\LinkDesk" | ConvertFrom-Json
 
 # 同版原位升级，目录不存在会拒绝
-& .\Link-Setup-0.6.1-preview.exe /S /Upgrade /Dir "D:\Tools\LinkDesk" | ConvertFrom-Json
+& .\Link-Setup-0.6.2-preview.exe /S /Upgrade /Dir "D:\Tools\LinkDesk" | ConvertFrom-Json
 
 # 用户明确要求切换时，使用目标版本安装器
-& .\Link-Dev-Setup-0.6.1-preview.exe /S /Upgrade /Switch /Dir "D:\Tools\LinkDesk" | ConvertFrom-Json
+& .\Link-Dev-Setup-0.6.2-preview.exe /S /Upgrade /Switch /Dir "D:\Tools\LinkDesk" | ConvertFrom-Json
 
 # 在空目录静默新装
-& .\Link-Setup-0.6.1-preview.exe /S /Dir "D:\Tools\LinkDesk" | ConvertFrom-Json
+& .\Link-Setup-0.6.2-preview.exe /S /Dir "D:\Tools\LinkDesk" | ConvertFrom-Json
 ~~~
 
 退出码 0 为成功，1 为取消，2 为拒绝或出错。没有 /Dir 时，静默升级要求唯一候选。优先核对 instances 中的 path、confirmed、edition、identity、running、pending、partial、jobs、outgoing 和 issue。unmatchedProfiles 只统计没有找到程序路径的身份目录，不代表已装设备数。/Portable 供独立便携环境使用，跳过 Windows 安装登记，不要用它更新已登记的安装。静默卸载使用安装器 /S /Uninstall /Dir 原目录。

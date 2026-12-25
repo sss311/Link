@@ -8,7 +8,7 @@ using System.Threading;
 using System.Diagnostics;
 using System.Collections.Generic;
 using Microsoft.Win32;
-[assembly: System.Reflection.AssemblyVersion("0.6.1.0")]
+[assembly: System.Reflection.AssemblyVersion("0.6.2.0")]
 partial class Setup {
 #if DEV
     static bool Dev=true;
@@ -35,7 +35,7 @@ partial class Setup {
     }
     static string SelectTarget(Instance[] all,string target,bool uninstall,bool upgrade){
         string chosen=null;
-        using(var form=new Form{Text="Link   /   安装助手 0.6.1",ClientSize=new Size(685,380),StartPosition=FormStartPosition.CenterScreen,
+        using(var form=new Form{Text="Link   /   安装助手 0.6.2",ClientSize=new Size(685,380),StartPosition=FormStartPosition.CenterScreen,
             FormBorderStyle=FormBorderStyle.FixedDialog,MaximizeBox=false,Font=new Font("Microsoft YaHei UI",10),BackColor=Color.White}){
             var headline=new Label{Left=28,Top=23,Width=615,Height=42,Text=uninstall?"卸载 Link":Dev?"安装 Link Dev  ·  文件与任务":"安装 Link  ·  文件收发",Font=new Font("Microsoft YaHei UI",17,FontStyle.Bold)};
             var caption=new Label{Left=30,Top=86,Width=630,Height=26,Text="已找到 "+all.Length+" 个候选目录   ·   选中原目录可保留配对和历史"};
@@ -104,7 +104,7 @@ partial class Setup {
                 return 0;
             }
             if(!Has("Detect"))Require(target!=null&&File.Exists(Join(target,"Link-Maintenance.exe"))&&FileHash(self)==FileHash(Join(target,"Link-Maintenance.exe")),"卸载程序与目标不匹配");
-            known["Link-Maintenance.exe|"+FileHash(self)]="0.6";
+            known["Link-Maintenance.exe|"+FileHash(self)]="0.6.2";
             managed.Add("Link-Maintenance.exe");
 #endif
             Load();

@@ -2,8 +2,8 @@
 from pathlib import Path
 here=Path(__file__).resolve().parent
 app=here.parent
-normal=app/'Link-Setup-0.6.1-preview.exe'
-dev=app/'Link-Dev-Setup-0.6.1-preview.exe'
+normal=app/'Link-Setup-0.6.2-preview.exe'
+dev=app/'Link-Dev-Setup-0.6.2-preview.exe'
 def run(*a,rc=0,fail=False):
     e=os.environ.copy()
     if fail:e['LINK_TEST_FAIL']='1'
@@ -18,12 +18,27 @@ def detect(d):
     rows=run(normal,'/Detect','/Json','/Dir',d)['instances']
     return next(r for r in rows if r['path']==str(d))
 def exercise(root):
+    for edition,installer in [('Link',normal),('Link-Dev',dev)]:
+        target=root/(edition+' 061')
+        run(app/(edition+'-Setup-0.6.1-preview.exe'),'/S','/Dir',target,'/Portable')
+        marker=target/'keep.txt'
+        marker.write_text('keep')
+        run(installer,'/S','/Upgrade','/Dir',target,'/Portable')
+        assert marker.read_text()=='keep'
+        row=detect(target)
+        assert row['version']=='0.5.1' and row['devVersion']==('0.5.2' if installer==dev else None),row
+        for name in ['Link.exe','link-cli.exe']:
+            assert (target/name).read_bytes()==(app/'v05'/name).read_bytes()
+        if installer==dev:
+            for name in ['link-dev.exe','link-dev-host.exe']:
+                assert (target/name).read_bytes()==(app/'Dev05'/name).read_bytes()
+        print('PASS',edition,'0.6.1 to 0.6.2 with current binaries')
     prior=root/'Link prior'
     run(app/'Link-Dev-Setup-0.6-preview.exe','/S','/Dir',prior,'/Portable')
     assert detect(prior)['devVersion']=='0.5'
     run(dev,'/S','/Upgrade','/Dir',prior,'/Portable')
-    assert detect(prior)['devVersion']=='0.5.1'
-    print('PASS Dev 0.5 to 0.5.1 via Setup 0.6 to 0.6.1')
+    assert detect(prior)['devVersion']=='0.5.2'
+    print('PASS Dev 0.5 to 0.5.2 via Setup 0.6 to 0.6.2')
     old=root/'Link 旧便携'
     with zipfile.ZipFile(app/'Link-0.3-Dev-0.1-Portable.zip') as z:z.extractall(old)
     clean=root/'Link 新版'

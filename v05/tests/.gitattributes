@@ -1,0 +1,4 @@
+# Preserve exact bytes used by the hashes in run.json on every checkout.
+stress.py -text
+evidence/** -text
+evidence/** whitespace=cr-at-eol

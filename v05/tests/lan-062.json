@@ -1,0 +1,34 @@
+{
+  "run": "LINK062-1225-0945",
+  "verified_at": "2026-12-25T09:52:35.0920453+08:00",
+  "build": "INTEROP 53619",
+  "exe_sha256": "5D6C6F3C7739976D617B073F8C4581155E495F987864062387D97600752B40F5",
+  "toB": [
+    {
+      "id": "15202512-2501-4000-8000-000000000001",
+      "name": "small.csv",
+      "size": 6,
+      "sha256": "AF2BDBE1AA9B6EC1E2ADE1D694F41FC71A831D0268E9891562113D8A62ADD1BF",
+      "receipt": "sent"
+    },
+    {
+      "id": "15202512-2501-4000-8000-000000000002",
+      "name": "small (15202512-2).csv",
+      "size": 6,
+      "sha256": "AF2BDBE1AA9B6EC1E2ADE1D694F41FC71A831D0268E9891562113D8A62ADD1BF",
+      "receipt": "sent"
+    }
+  ],
+  "toA": {
+    "id": "82c43079-219d-446d-8b20-6133b08d7f85",
+    "name": "testB.txt",
+    "size": 5243003,
+    "sha256": "8E91116EE07DC0FB4FE0CC3EE51DABB03CF747DEFE28EF53CDCF238BD38C588F",
+    "receipt": "sent"
+  },
+  "testConsumer": "acked",
+  "unreadAfterAck": "unread",
+  "distinct_paths": true,
+  "preseeded_partial_present_after": false,
+  "remoteCleanup": true
+}
